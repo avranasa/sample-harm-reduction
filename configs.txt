@@ -1,0 +1,442 @@
+# ==================================================
+# Note on Reproducibility and Azure ML Checkpointing
+# ==================================================
+# To optimize compute costs, experiments were executed on low-priority Azure ML 
+# clusters. While this approach is significantly more cost-effective, low-priority 
+# nodes are subject to occasional preemptions. To handle these interruptions, we
+# continuously checkpointed our training state to Weights & Biases (WandB), capturing
+# the exact model, optimizer, scheduler, data loader, and all RNG states. 
+#
+# Even with this strict state restoration, we observed that consecutive runs of the
+# exact same configuration can sometimes yield slightly different final metrics if
+# one (or both) runs experience a preemption. Because of this, re-running these
+# scenarios may result in fractional deviations from the exact figures reported
+# in the paper.
+
+
+# =======================
+# General Execution Notes
+# =======================
+# - Baseline Execution: To run the baseline algorithm for any configuration, simply
+#   change the "baseline" flag from `false` to `true`.
+# - ImageNet Restrictions: Due to the high compute costs associated with ImageNet 
+#   (often reaching thousands of dollars), we restricted our ImageNet experiments 
+#   to ImageNet-100 utilizing a single seed.
+
+
+# ==============
+# Configurations 
+# ==============
+
+ConvNeXt-tiny & Imagenet-100
+============================
+# - Hardware: Executed on 4x A100 GPUs.
+# - Memory: Requires `mixed_precision = true` to prevent Out-Of-Memory (OOM) errors.
+# - Classes: We used the standard first 100 classes mapping from:
+#   https://github.com/formigone/tf-imagenet/blob/master/LOC_synset_mapping.txt
+#
+# Azure ML Command Example
+# ------------------------
+# The dataset path was designated by `${{inputs.imagenet100}}` inside the Azure ML
+# datastore. The launch command was:
+#   torchrun --nproc_per_node=4 main.py --datastore_dir ${{inputs.imagenet100}}
+#
+# EMA Settings & Scaling 
+# ----------------------
+# Adjusting the dataset size heavily impacts the EMA performance. We scaled the EMA decay 
+# using the following formula:
+#   scaled_ema = base_ema ** ( (base_samples / new_samples) * (new_epochs / base_epochs) )
+#
+# Assuming a base EMA of 0.9999 for full ImageNet over 300 epochs, scaling to 
+# ImageNet-100 for 100 epochs yields: 0.9999 ** (1000/100 * 300/100) ≈ 0.997.
+# Therefore, we utilized:
+#   - 300 Epochs: warmup_epochs = 20, model_ema = 0.999
+#   - 100 Epochs: warmup_epochs = 5,  model_ema = 0.997
+#
+# Data Augmentation & Mixup
+# -------------------------
+# - Default augmentation ("timm") resolves to:
+#   "timm*AArand_m9_n2_mstd0.5_inc1*INbicubic*RE0.25"
+# - To disable mixup, simply change "data_aug" to "timm".
+# - With default mixup, the string is:
+#   "timm*AArand_m9_n2_mstd0.5_inc1*INbicubic*RE0.25-mixup(0.8,1.0)"
+# - For stronger regularization, we increased mixup to `(1.0, 1.2)` alongside `n3`:
+#   "timm*AArand_m9_n3_mstd0.5_inc1*INbicubic*RE0.25-mixup(1.0,1.2)"
+
+{
+  "fixed_params": {
+    "wandb_key": "XXX",
+    "group_wandb": "imagenet-100",
+    "wandb_comment": "-with-Mixup",
+    "baseline": false,
+    "dataset": "imagenet-100",
+    "model_name": "convnext-tiny",
+    "ckpt_every": 1,
+    "model_ema": 0.997,
+    "data_aug": "timm-mixup(0.8,1.0)",
+    "optimizer": "adamw",
+    "Epochs": 100,
+    "batch_size": 1024,
+    "lr": 0.004,
+    "wd": 0.05,
+    "warmup_epochs": 5,
+    "warmup_ratio": null,
+    "scheduler": "cosine",
+    "smoothing": 0.1,
+    "mixed_precision": true,
+    "epochs_check_GG": [],
+    "num_blocks_approx": 1,
+    "sum_grads": false,
+    "rank_approx_Q_adamw": 5,
+    "p_check_aprox_Q_adamw": 0.002,
+    "l2_reg": 0,
+    "warm_start_iter": 10,
+    "constraint": "both",
+    "box_bound": 2,
+    "radius_bound": 0.2,
+    "allow_neg_weights": false    
+  },
+  "runs": [
+    {
+      "seed": 0
+    }
+  ]
+}
+
+
+Resnet-GroupNorm-44 & Cifar
+===========================
+# for cifar100 change "dataset" to "cifar100"
+{
+  "fixed_params": {
+    "wandb_key": "XXX",
+    "group_wandb": "cifar",
+    "wandb_comment": "",
+    "baseline": false,
+    "dataset": "cifar10",
+    "model_name": "resnet_gn-44",
+    "ckpt_every": 5,
+    "model_ema": null,
+    "data_aug": "crop4-flip-tensor",
+    "optimizer": "sgd",
+    "Epochs": 164,
+    "batch_size": 512,
+    "lr": 0.2,
+    "wd": 0.0001,
+    "warmup_epochs": null,
+    "warmup_ratio": null,
+    "scheduler": "multistep_82_123-0.1",
+    "smoothing": 0,
+    "mixed_precision": false,
+    "epochs_check_GG": [],
+    "num_blocks_approx": 1,
+    "sum_grads": false,
+    "rank_approx_Q_adamw": 5,
+    "p_check_aprox_Q_adamw": 0,
+    "l2_reg": 0,
+    "warm_start_iter": 10,
+    "constraint": "both",
+    "box_bound": 2,
+    "radius_bound": 0.2,
+    "allow_neg_weights": false
+  },
+  "runs": [
+    {
+      "seed": 1
+    },
+    {
+      "seed": 2
+    },
+    {
+      "seed": 3
+    },
+    {
+      "seed": 4
+    },
+    {
+      "seed": 5
+    }
+  ]
+}
+
+
+ViT-Cifar
+=========
+# for cifar100 change "dataset" to "cifar100"
+{
+  "fixed_params": {
+    "wandb_key": "XXX",
+    "group_wandb": "cifar",
+    "wandb_comment": "",
+    "baseline": false,
+    "dataset": "cifar10",
+    "model_name": "vit",
+    "ckpt_every": 5,
+    "model_ema": null,
+    "data_aug": "crop4-flip-aa-tensor",
+    "optimizer": "adamw",
+    "Epochs": 200,
+    "batch_size": 1024,
+    "lr": 0.00283,
+    "wd": 0.01,
+    "warmup_epochs": 5,
+    "warmup_ratio": null,
+    "scheduler": "cosine",
+    "smoothing": 0.1,
+    "mixed_precision": true,
+    "epochs_check_GG": [],
+    "num_blocks_approx": 1,
+    "sum_grads": false,
+    "rank_approx_Q_adamw": 5,
+    "l2_reg": 0,
+    "warm_start_iter": 10,
+    "constraint": "both",
+    "box_bound": 2,
+    "radius_bound": 0.2,
+    "allow_neg_weights": false
+  },
+  "runs": [
+    {
+      "seed": 1,
+      "p_check_aprox_Q_adamw": 0.002
+    },
+    {
+      "seed": 2,
+      "p_check_aprox_Q_adamw": 0
+    },
+    {
+      "seed": 3,
+      "p_check_aprox_Q_adamw": 0
+    },
+    {
+      "seed": 4,
+      "p_check_aprox_Q_adamw": 0
+    },
+    {
+      "seed": 5,
+      "p_check_aprox_Q_adamw": 0
+    }
+  ]
+}
+
+
+ConvNeXt-tiny & tiny-imagenet
+=============================
+# Azure ML Command Example
+# ------------------------
+# The dataset path was designated by `${{inputs.tiny_imagenet}}` inside the Azure ML
+# datastore. The launch command was:
+#   torchrun --nproc_per_node=4 main.py --datastore_dir ${{inputs.tiny_imagenet}}
+# The following configurations maximize VRAM utilization while avoiding OOM.
+# 
+# Single T4 GPU:
+# - Batch Size: 1536 | Precision: FP32 | p_check_aprox_Q_adamw = 0
+# - Batch Size: 1024 | Precision: FP32 | p_check_aprox_Q_adamw > 0
+# - Batch Size: 2048 | Precision: FP16 | p_check_aprox_Q_adamw > 0
+#
+# Quad T4 GPUs (4x T4):
+# - Batch Size: 1536/GPU | Precision: FP16 | p_check_aprox_Q_adamw = 0
+# - Batch Size: 1024/GPU | Precision: FP16 | p_check_aprox_Q_adamw > 0 | rank <= 12
+# - Batch Size: 1024/GPU | Precision: FP32 | p_check_aprox_Q_adamw = 0 | rank <= 6
+#
+# Note: To disable mixup, change "data_aug" to "timm".
+{
+  "fixed_params": {
+    "wandb_key": "XXX",
+    "group_wandb": "tiny_imagenet",    
+    "wandb_comment": "-with-Mixup",
+    "baseline": false,
+    "dataset": "tiny-imagenet",
+    "model_name": "convnext-tiny",
+    "ckpt_every": 1,
+    "model_ema": 0.9987,
+    "data_aug": "timm-mixup(0.8,1.0)",
+    "optimizer": "adamw",
+    "Epochs": 300,
+    "batch_size": 1024,
+    "lr": 0.004,
+    "wd": 0.05,
+    "warmup_epochs": 20,
+    "warmup_ratio": null,
+    "scheduler": "cosine",
+    "smoothing": 0.1,
+    "mixed_precision": true,
+    "epochs_check_GG": [],
+    "num_blocks_approx": 1,
+    "sum_grads": false,
+    "rank_approx_Q_adamw": 5,
+    "p_check_aprox_Q_adamw": 0.005,
+    "l2_reg": 0,
+    "warm_start_iter": 10,
+    "constraint": "both",
+    "box_bound": 2,
+    "radius_bound": 0.2,
+    "allow_neg_weights": false
+  },
+  "runs": [
+    {
+      "seed": 1
+    },
+    {
+      "seed": 2
+    },
+    {
+      "seed": 3
+    },
+    {
+      "seed": 4
+    },
+    {
+      "seed": 5
+    }
+  ]
+}
+
+
+Resnet-GroupNorm-50 & tiny-imagenet
+===================================
+# - Here we use Group Normalization ("resnet_gn-50"). To run the standard ResNet-50 with Batch
+#   Normalization update the flag"model_name" to "resnet-50".
+{
+  "fixed_params": {
+    "wandb_key": "XXX",
+    "group_wandb": "tiny_imagenet",
+    "wandb_comment": "with-GN",
+    "baseline": false,
+    "dataset":"tiny-imagenet",
+    "model_name": "resnet_gn-50",
+    "ckpt_every": 1,
+    "model_ema": null,
+    "data_aug": "timm",
+    "optimizer": "sgd",
+    "Epochs": 100,
+    "batch_size": 256,
+    "lr": 0.1,
+    "wd": 0.0001,
+    "warmup_epochs": null,
+    "warmup_ratio": null,
+    "scheduler": "multistep_30_60_90-0.1",
+    "smoothing": 0,
+    "mixed_precision": false,
+    "epochs_check_GG": [],
+    "num_blocks_approx": 1,
+    "sum_grads": false,
+    "rank_approx_Q_adamw": 5,
+    "p_check_aprox_Q_adamw": 0.0,
+    "l2_reg": 0,
+    "warm_start_iter": 10,
+    "constraint": "both",
+    "box_bound": 2,
+    "radius_bound": 0.2,
+    "allow_neg_weights": false
+  },
+  "runs": [
+    {
+      "seed": 1
+    },
+    {
+      "seed": 2
+    },
+    {
+      "seed": 3
+    },
+    {
+      "seed": 4
+    },
+    {
+      "seed": 5
+    }
+  ]
+}
+
+
+ViT-small & Collecting Statistics of approximation of Q, G @ d\theta, ||d\theta||, ...
+======================================================================================
+{
+  "fixed_params": {
+    "wandb_key": "XXX",
+    "group_wandb": "cifar_collect_stats", 
+    "wandb_comment":"-plot"  
+    "baseline": false,  
+    "model_name": "vit-small", 
+    "ckpt_every": 5,
+    "model_ema": null,
+    "data_aug": "crop4-flip-aa-tensor",
+    "optimizer": "adamw",
+    "Epochs": 200,
+    "batch_size": 128,
+    "lr": 0.001,
+    "wd": 0.01,
+    "warmup_epochs": 5,
+    "warmup_ratio": null,
+    "scheduler": "cosine",
+    "smoothing": 0.1,
+    "mixed_precision": true,
+    "epochs_check_GG": [10, 50, 100, 150 ],
+    "num_blocks_approx": 1,
+    "sum_grads": false,
+    "rank_approx_Q_adamw": 5,
+    "p_check_aprox_Q_adamw": 0.002,
+    "l2_reg": 0,
+    "warm_start_iter": 10,
+    "constraint": "both",
+    "box_bound": 2,
+    "radius_bound": 0.2,
+    "allow_neg_weights": false,
+    "seed":0
+  },
+  "runs": [
+    {          
+      "dataset": "cifar10"
+    },
+    {          
+      "dataset": "cifar100"
+    }
+  ]
+}
+
+
+Resnet-GroupNorm-20 & Collecting Statistics of approximation of Q, G @ d\theta, ||d\theta||, ...
+=================================================================================================
+{
+  "fixed_params": {
+    "wandb_key": "XXX",
+    "group_wandb": "cifar_collect_stats",
+    "wandb_comment": "-plot",
+    "baseline": false,
+    "model_name": "resnet_gn-20",
+    "ckpt_every": 5,
+    "model_ema": null,
+    "data_aug": "crop4-flip-tensor",
+    "optimizer": "sgd",
+    "Epochs": 164,
+    "batch_size": 128,
+    "lr": 0.1,
+    "wd": 0.0001,
+    "warmup_epochs": null,
+    "warmup_ratio": null,
+    "scheduler": "multistep_82_123-0.1",
+    "smoothing": 0,
+    "mixed_precision": false,
+    "epochs_check_GG": [10, 50, 100, 150],
+    "num_blocks_approx": 1,
+    "sum_grads": false,
+    "rank_approx_Q_adamw": 5,
+    "p_check_aprox_Q_adamw": 0.0,
+    "l2_reg": 0,
+    "warm_start_iter": 10,
+    "constraint": "both",
+    "box_bound": 2,
+    "radius_bound": 0.2,
+    "allow_neg_weights": false,
+    "seed":0
+  },
+  "runs": [
+    {          
+      "dataset": "cifar10"
+    },
+    {          
+      "dataset": "cifar100"
+    }
+  ]
+}

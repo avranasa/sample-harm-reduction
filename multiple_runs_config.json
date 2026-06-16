@@ -1,0 +1,39 @@
+{
+  "fixed_params": {
+    "wandb_key": "XXX",
+    "group_wandb": "cifar",
+    "wandb_comment": "",
+    "baseline": false,
+    "dataset": "cifar10",
+    "model_name": "resnet_gn-44",
+    "ckpt_every": 5,
+    "model_ema": null,
+    "data_aug": "crop4-flip-tensor",
+    "optimizer": "sgd",
+    "Epochs": 164,
+    "batch_size": 512,
+    "lr": 0.2,
+    "wd": 0.0001,
+    "warmup_epochs": null,
+    "warmup_ratio": null,
+    "scheduler": "multistep_82_123-0.1",
+    "smoothing": 0,
+    "mixed_precision": false,
+    "epochs_check_GG": [],
+    "num_blocks_approx": 1,
+    "sum_grads": false,
+    "rank_approx_Q_adamw": 5,
+    "p_check_aprox_Q_adamw": 0,
+    "l2_reg": 0,
+    "warm_start_iter": 10,
+    "constraint": "both",
+    "box_bound": 2,
+    "radius_bound": 0.2,
+    "allow_neg_weights": false
+  },
+  "runs": [
+    {
+      "seed": 1
+    }
+  ]
+}
