@@ -404,6 +404,12 @@ def run_experiment(optim_params, model, device, train_sampler, trainloader, test
             data, title, y_label = epoch_stats_acc["diag_ratio_partialQ1"], f"{ep_tag} Diag_ratio_partialQ1 (mean±std)", "Diag_ratio_partialQ1"
             log_dict[f"{ep_tag}/Diag_ratio_partialQ1_mean_std"] = plot_mean_std_dashed(data, layer_names, title, y_label)
 
+            data, title, y_label = epoch_stats_acc["rel_L2_Q1all_c*Q1layer"], f"{ep_tag} Rel_L2(Q1all,c*Q1layer) (mean±std)", "Rel_L2(Q1all,c*Q1layer)"
+            log_dict[f"{ep_tag}/Rel_L2_Q1all_c*Q1layer_mean_std"] = plot_mean_std_dashed(data, layer_names, title, y_label)
+
+            data, title, y_label = epoch_stats_acc["rel_L2_Q1all_c*diagQ1layer"], f"{ep_tag} Rel_L2(Q1all,c*diagQ1layer) (mean±std)", "Rel_L2(Q1all,c*diagQ1layer)"
+            log_dict[f"{ep_tag}/Rel_L2_Q1all_c*diagQ1layer_mean_std"] = plot_mean_std_dashed(data, layer_names, title, y_label)
+
             data, tag = epoch_stats_acc["improvement_relaxed"],f"{ep_tag} Improvement Relaxed PDF"
             log_dict[f"{ep_tag}/Improvement_Relaxed_PDF"] = plot_pdf_differences(data, [], [], tag)
             data, tag = epoch_stats_acc["improvement_strict"],f"{ep_tag} Improvement Strict PDF"

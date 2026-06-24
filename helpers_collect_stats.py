@@ -11,6 +11,8 @@ def init_epoch_stats(layer_grouped_names):
         "diag_ratio_partialQ1": {k: [] for k in layer_grouped_names},
         "rel_L2_Q1all_c*partialQ": {k: [] for k in layer_grouped_names},
         "rel_L2_Q2all_c*partialQ": {k: [] for k in layer_grouped_names},
+        "rel_L2_Q1all_c*Q1layer": {k: [] for k in layer_grouped_names},
+        "rel_L2_Q1all_c*diagQ1layer": {k: [] for k in layer_grouped_names},
         "relaxed_objective": [],
         "strict_objective": [],
         "improvement_relaxed": [],
@@ -153,6 +155,7 @@ def collect_batch_Q1_Q2_Gdg_dg(epoch_stats_acc, model_for_stats, x, targets,
     # Checking Q1, Q2, Gdg, |dg|, objectie_non_optimized     
     assert len(optimizer.param_groups) == 1, "Expected exactly one parameter group in optimizer"
     partial_Q1_dict = {}
+    Q1_mod_dict = {}
     partial_Q1 = torch.zeros(BS, BS, device=device)                  
     partial_Q2_dict = {}
     partial_Q2 = torch.zeros(BS, BS, device=device)  
@@ -178,6 +181,7 @@ def collect_batch_Q1_Q2_Gdg_dg(epoch_stats_acc, model_for_stats, x, targets,
         epoch_stats_acc["fro_Q1_layer"][module_name].append(Q1_mod.norm().item())
         diag_ratio = Q1_mod.diag().norm() / Q1_mod.norm().clamp(min=1e-12)
         epoch_stats_acc["diag_ratio_Q1_layer"][module_name].append(diag_ratio.item())                    
+        Q1_mod_dict[module_name] = Q1_mod.clone()
         partial_Q1 += Q1_mod
         partial_Q1_dict[module_name] = partial_Q1.clone()
         diag_ratio = partial_Q1.diag().norm() / partial_Q1.norm().clamp(min=1e-12)
@@ -199,6 +203,17 @@ def collect_batch_Q1_Q2_Gdg_dg(epoch_stats_acc, model_for_stats, x, targets,
         c_star = optimal_scale_p(Q1_all, partialQ, 2)
         rel_c = (Q1_all - c_star * partialQ).norm(p=2) / Q1_all_norm
         epoch_stats_acc["rel_L2_Q1all_c*partialQ"][module_name].append(rel_c.item())   
+
+        Q1_mod_saved = Q1_mod_dict[module_name]
+        c_star_mod = optimal_scale_p(Q1_all, Q1_mod_saved, 2)
+        rel_c_mod = (Q1_all - c_star_mod * Q1_mod_saved).norm(p=2) / Q1_all_norm
+        epoch_stats_acc["rel_L2_Q1all_c*Q1layer"][module_name].append(rel_c_mod.item())
+
+        Q1_mod_diag = torch.diag(Q1_mod_saved.diag())
+        c_star_diag = optimal_scale_p(Q1_all, Q1_mod_diag, 2)
+        rel_c_diag = (Q1_all - c_star_diag * Q1_mod_diag).norm(p=2) / Q1_all_norm
+        epoch_stats_acc["rel_L2_Q1all_c*diagQ1layer"][module_name].append(rel_c_diag.item())
+
         if Q2_used:
             partialQ = partial_Q2_dict[module_name] 
             c_star = optimal_scale_p(Q2_all, partialQ, 2)

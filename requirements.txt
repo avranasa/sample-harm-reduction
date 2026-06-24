@@ -1,6 +1,6 @@
-torch>=2.0.0
+torch
 torchvision
 numpy
 wandb
-timm>=0.6.0
+timm
 transformers

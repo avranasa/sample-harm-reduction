@@ -404,7 +404,6 @@ def get_dataset(dataset_name, dataset_dir, transform_train, transform_test):
         root_dir = _prepare_imagenet100_local(
             datastore_root=dataset_dir,
             local_root=local_imagenet_root,
-            distributed=distributed,
             rank=rank,
         )
         train_dir = os.path.join(root_dir, "train")

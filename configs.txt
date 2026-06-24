@@ -356,7 +356,7 @@ ViT-small & Collecting Statistics of approximation of Q, G @ d\theta, ||d\theta|
   "fixed_params": {
     "wandb_key": "XXX",
     "group_wandb": "cifar_collect_stats", 
-    "wandb_comment":"-plot"  
+    "wandb_comment":"-plot",  
     "baseline": false,  
     "model_name": "vit-small", 
     "ckpt_every": 5,

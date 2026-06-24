@@ -1,39 +1,39 @@
 {
   "fixed_params": {
     "wandb_key": "XXX",
-    "group_wandb": "cifar",
-    "wandb_comment": "",
+    "group_wandb": "imagenet-100",
+    "wandb_comment": "-test-speed",
     "baseline": false,
-    "dataset": "cifar10",
-    "model_name": "resnet_gn-44",
-    "ckpt_every": 5,
-    "model_ema": null,
-    "data_aug": "crop4-flip-tensor",
-    "optimizer": "sgd",
-    "Epochs": 164,
-    "batch_size": 512,
-    "lr": 0.2,
-    "wd": 0.0001,
-    "warmup_epochs": null,
+    "dataset": "imagenet-100",
+    "model_name": "convnext-tiny",
+    "ckpt_every": 1,
+    "model_ema": 0.997,
+    "data_aug": "timm*AArand_m9_n3_mstd0.5_inc1*INbicubic*RE0.25-mixup(1.0,1.2)",
+    "optimizer": "adamw",
+    "Epochs": 100,
+    "batch_size": 1024,
+    "lr": 0.004,
+    "wd": 0.05,
+    "warmup_epochs": 5,
     "warmup_ratio": null,
-    "scheduler": "multistep_82_123-0.1",
-    "smoothing": 0,
-    "mixed_precision": false,
+    "scheduler": "cosine",
+    "smoothing": 0.1,
+    "mixed_precision": true,
     "epochs_check_GG": [],
     "num_blocks_approx": 1,
     "sum_grads": false,
     "rank_approx_Q_adamw": 5,
-    "p_check_aprox_Q_adamw": 0,
+    "p_check_aprox_Q_adamw": 0.002,
     "l2_reg": 0,
     "warm_start_iter": 10,
     "constraint": "both",
     "box_bound": 2,
     "radius_bound": 0.2,
-    "allow_neg_weights": false
+    "allow_neg_weights": false    
   },
   "runs": [
     {
-      "seed": 1
+      "seed": 0
     }
   ]
 }
