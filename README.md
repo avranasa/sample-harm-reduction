@@ -2,7 +2,7 @@
 
 Official PyTorch implementation of the paper **"Reducing Per-Sample Harm in Stochastic Optimization"**, published at **ICML 2026**.
 
-[**ICML 2026 Poster**](https://icml.cc/virtual/2026/poster/62866) | [**arXiv**](#)
+[**ICML 2026 Poster**](https://icml.cc/virtual/2026/poster/62866) | [**arXiv**](https://arxiv.org/abs/2607.16261)
 
 ---
 
